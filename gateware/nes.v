@@ -69,8 +69,8 @@ always @(posedge clk) begin
   end
 end
 
-assign pause_cpu = (spr_state[0] || dmc_trigger);
-assign dmc_ack   = (dmc_state == 1 && !odd_cycle);
+assign pause_cpu = (spr_state[0] || dmc_trigger || dmc_state);
+assign dmc_ack   = (dmc_state && !odd_cycle && dmc_trigger);
 assign aout_enable = dmc_ack || spr_state[1];
 assign read = !odd_cycle;
 assign data_to_ram = sprite_dma_lastval;

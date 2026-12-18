@@ -536,7 +536,7 @@ module DmcChan (
     };
 
     assign Sample = dmc_volume_next[6:0];
-    assign dma_req = ~have_buffer & enable & enable_3;
+    assign dma_req = ~have_buffer & enable_3;
     logic dmc_clock;
 
 
@@ -749,14 +749,16 @@ module FrameCtr (
         if (aclk2 & frame_reset)
             frame_reset_2 <= 1;
 
-        // Continously update the Frame IRQ state and read buffer
+        // Clear the status buffer on a get cycle after the interrupt clears.
         if (set_irq & ~frame_int_disabled) begin
             FrameInterrupt <= 1;
             frame_interrupt_buffer <= 1;
-        end else if (addr == 2'h1 && read)
-            FrameInterrupt <= 0;
-        else
-            frame_interrupt_buffer <= FrameInterrupt;
+        end else begin
+            if (addr == 2'h1 && read)
+                FrameInterrupt <= 0;
+            if (aclk1 && !FrameInterrupt)
+                frame_interrupt_buffer <= 0;
+        end
 
         if (frame_int_disabled)
             FrameInterrupt <= 0;
@@ -855,7 +857,7 @@ module APU (
     assign ApuMW1 = ADDR[4:2]==1; // SQ2
     assign ApuMW2 = ADDR[4:2]==2; // TRI
     assign ApuMW3 = ADDR[4:2]==3; // NOI
-    assign ApuMW4 = ADDR[4:2]>=4; // DMC
+    assign ApuMW4 = (ADDR[4:2] == 3'd4) || (ADDR == 5'h15); // DMC
     assign ApuMW5 = ADDR[4:2]==5; // Control registers
 
     logic Sq1NonZero, Sq2NonZero, TriNonZero, NoiNonZero;
@@ -1163,7 +1165,7 @@ logic [15:0] ch2;
 always_ff @(posedge clk) begin
     squares   <= square1 + square2;
     squares_r <= squares;
-    ch1       <= pulse_lut[squares];
+    ch1       <= pulse_lut[squares_r];
 
     tri_out   <= 9'(tri_lut[triangle]);
     noise_out <= 9'(noise_lut[noise]);

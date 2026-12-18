@@ -26,7 +26,7 @@ A complete NES implementation for the IcePi-Zero FPGA board, featuring HDMI outp
 
 Install the following tools:
 - GHDL
-- Yosys
+- Yosys with the Slang SystemVerilog frontend
 - Project Trellis
 - nextpnr (with ECP5 support)
 - Python 3.8+
@@ -175,7 +175,6 @@ The SDRAM controller runs at 100 MHz (2x system clock) to provide sufficient ban
 ### NES Core Integration
 - **Black box approach**: NES core is instantiated as Verilog within LiteX, maintaining clean interfaces
 - **CSR integration**: Control registers exposed via LiteX CSR bus for firmware control
-- **Mapper conversion**: SystemVerilog mappers converted to Verilog using sv2v for tool compatibility
 - **Phase accumulator timing**: Ensures 21.487 MHz NES clock from 50 MHz system clock
 
 ### USB and Input Handling

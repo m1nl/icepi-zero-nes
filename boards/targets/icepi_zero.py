@@ -236,6 +236,7 @@ def main():
         cpu_variant="lite",
         yosys_flow3=True,
         yosys_abc9=True,
+        yosys_slang=True,
     )
     args = parser.parse_args()
 
@@ -249,6 +250,11 @@ def main():
     )
 
     soc.add_spi_sdcard()
+
+    soc.platform.yosys_slang_opts = (
+        "--allow-use-before-declare "
+        "--top APU --top cart_top --top nes_hdmi"
+    )
 
     builder = Builder(soc, **parser.builder_argdict)
     if args.build:

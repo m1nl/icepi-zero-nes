@@ -1625,7 +1625,7 @@ if (~enable) begin
 	chr_bank_hi[5] <= 0;
 	chr_bank_hi[6] <= 0;
 	chr_bank_hi[7] <= 0;
-	prg_bank = 0;
+	prg_bank <= 0;
 	mirroring <= 2'b0;
 end else if (ce && prg_write) begin
 	if ((prg_ain[15:4] == 12'hC00) && (prg_ain[2] == 1'b0)) begin

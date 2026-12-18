@@ -140,10 +140,11 @@ class NESTop(Module):
 
         gateware_dir = os.path.dirname(__file__)
         platform.add_source(os.path.join(gateware_dir, "nes_top.v"))
+        platform.add_source(os.path.join(gateware_dir, "nes_hdmi.sv"))
         platform.add_source(os.path.join(gateware_dir, "nes.v"))
-        platform.add_source(os.path.join(gateware_dir, "apu.v"))
+        platform.add_source(os.path.join(gateware_dir, "apu.sv"))
         platform.add_source(os.path.join(gateware_dir, "ppu.v"))
-        platform.add_source(os.path.join(gateware_dir, "cart.v"))
+        platform.add_source(os.path.join(gateware_dir, "cart.sv"))
         platform.add_source(os.path.join(gateware_dir, "framebuffer.v"))
         platform.add_source(os.path.join(gateware_dir, "iir_filter.v"))
         platform.add_source(os.path.join(gateware_dir, "dc_blocker.v"))

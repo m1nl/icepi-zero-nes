@@ -418,21 +418,7 @@ iir_biquad iir_biquad_0 (
 // is ahead of hdmi by increasing number of missing
 // ticks; eventually both NES and hdmi are synced to
 // the original NTSC NES framerate (60.0988 Hz)
-hdmi #(
-  .VIDEO_ID_CODE(2),  // 720x480
-  .FRAME_WIDTH(859),
-  .FRAME_HEIGHT(523),
-  .SCREEN_WIDTH(720),
-  .SCREEN_HEIGHT(480),
-  .HSYNC_PULSE_START(16),
-  .HSYNC_PULSE_SIZE(62),
-  .VSYNC_PULSE_START(9),
-  .VSYNC_PULSE_SIZE(6),
-  .INVERT(1),
-  .VENDOR_NAME(64'h4e45530000000000),  // NES
-  .PRODUCT_DESCRIPTION(128'h4e455300000000000000000000000000),  // NES
-  .SOURCE_DEVICE_INFORMATION(8'h08)  // Game
-) hdmi_0 (
+nes_hdmi hdmi_0 (
   .clk_pixel(tmds_clk),
   .reset(tmds_rst),
   .rgb(rgb),
