@@ -176,6 +176,8 @@ end
 /**********************************************************/
 
 wire  [7:0] from_data_bus;
+wire  [7:0] internal_data_bus;
+wire  [7:0] dma_data_bus;
 
 wire  [7:0] cpu_dout;
 wire  [7:0] cpu_din;
@@ -186,7 +188,7 @@ wire        nmi;
 wire        mapper_irq;
 wire        apu_irq;
 
-assign cpu_din = cpu_rnw ? from_data_bus : cpu_dout;
+assign cpu_din = cpu_rnw ? internal_data_bus : cpu_dout;
 
 // IRQ only changes once per CPU ce and with our current
 // limited CPU model, NMI is only latched on the falling edge
@@ -229,7 +231,6 @@ generate
   end
 endgenerate
 
-wire dma_cs;
 wire [15:0] dma_aout;
 wire dma_aout_enable;
 wire dma_read;
@@ -243,18 +244,20 @@ wire  [7:0] dbus   = dma_aout_enable ? dma_data_to_ram : cpu_dout;
 wire        mr_int = dma_aout_enable ? dma_read        : cpu_rnw;
 wire        mw_int = dma_aout_enable ? !dma_read       : !cpu_rnw;
 
-assign dma_cs  = addr == 'h4014;
+// DMA overrides the low register bits, but the CPU still selects the APU.
+wire apu_cs = cpu_addr[15:5] == 11'h200;
+wire dma_cs = apu_cs && addr[4:0] == 5'h14;
 
 DmaController dma (
   .clk           (clk),
   .ce            (cpu_ce && enable),
   .reset         (reset),
   .odd_cycle     (odd_or_even),                 // Even or odd cycle
-  .sprite_trigger(dma_cs && mw_int),            // Sprite trigger
+  .sprite_trigger(dma_cs && !cpu_rnw),          // Sprite trigger
   .dmc_trigger   (apu_dma_request),             // DMC Trigger
   .cpu_read      (cpu_rnw),                     // CPU in a read cycle?
   .data_from_cpu (cpu_dout),                    // Data from cpu
-  .data_from_ram (from_data_bus),               // Data from RAM etc.
+  .data_from_ram (internal_data_bus),           // Sprite DMA
   .dmc_dma_addr  (apu_dma_addr),                // DMC addr
   .aout          (dma_aout),
   .aout_enable   (dma_aout_enable),
@@ -267,8 +270,6 @@ DmaController dma (
 /**********************************************************/
 /*************             APU              ***************/
 /**********************************************************/
-
-wire apu_cs = addr >= 'h4000 && addr < 'h4018;
 
 wire  [7:0] apu_dout;
 wire [15:0] sample_apu;
@@ -291,7 +292,7 @@ APU apu (
   .DmaReq        (apu_dma_request),
   .DmaAck        (apu_dma_ack),
   .DmaAddr       (apu_dma_addr),
-  .DmaData       (from_data_bus),
+  .DmaData       (dma_data_bus),
   .odd_or_even   (odd_or_even),
   .IRQ           (apu_irq),
   .allow_us      (1'b0)
@@ -314,19 +315,28 @@ wire [15:0] sample_inverted = ~sample_apu;
 wire [1:0]  audio_en        = {int_audio, ext_audio};
 wire [15:0] audio_mappers   = (audio_en == 2'b01) ? 16'd0 : sample_inverted;
 
+wire joypad1_cs = apu_cs && addr[4:0] == 5'h16;
+wire joypad2_cs = apu_cs && addr[4:0] == 5'h17;
+wire joy_write = joypad1_cs && !cpu_rnw;
+wire put_ce = apu_ce && enable && !odd_or_even;
+
 reg [2:0] joy_out;
+reg [2:0] joy_latch;
 
 always @(posedge clk) begin
-  if (joypad1_cs && mw_int)
-    joy_out <= cpu_dout[2:0];
+  if (reset) begin
+    joy_latch <= 0;
+    joy_out <= 0;
+  end else begin
+    if (joy_write)
+      joy_latch <= cpu_dout[2:0];
+    if (put_ce)
+      joy_out <= joy_write ? cpu_dout[2:0] : joy_latch;
+  end
 end
 
-// Joypads are mapped into the APU's range.
-wire joypad1_cs = (addr == 'h4016);
-wire joypad2_cs = (addr == 'h4017);
-
 assign joypad_out   = joy_out;
-assign joypad_clock = {joypad2_cs && mr_int, joypad1_cs && mr_int};
+assign joypad_clock = {joypad2_cs && cpu_rnw, joypad1_cs && cpu_rnw};
 
 /**********************************************************/
 /*************             PPU              ***************/
@@ -389,8 +399,10 @@ wire [15:0] sample_ext;
 wire [15:0] prg_addr = addr;
 wire  [7:0] prg_din = (dbus & (prg_conflict ? cpumem_din : 8'hFF)) | (prg_conflict_d0 ? cpumem_din & 8'h01 : 8'h00);
 
-wire prg_read  = mr_int && cart_pre && !apu_cs && !ppu_cs && !dma_cs;
-wire prg_write = mw_int && cart_pre && !apu_cs && !ppu_cs && !dma_cs;
+// Cartridge accesses follow the external address, including DMC fetches.
+wire io_cs = addr[15:5] == 11'h200;
+wire prg_read  = mr_int && cart_pre && !io_cs && !ppu_cs;
+wire prg_write = mw_int && cart_pre && !io_cs && !ppu_cs;
 
 cart_top multi_mapper (
   // FPGA specific
@@ -452,36 +464,39 @@ assign ppumem_write = chr_write && (chr_allow || vram_ce) && !reset;
 assign ppumem_dout  = chr_from_ppu;
 
 reg [7:0] open_bus_data;
-
-always @(posedge clk) begin
-  if (reset)
-    open_bus_data <= 0;
-  else
-    open_bus_data <= from_data_bus;
-end
-
-assign from_data_bus = raw_data_bus;
-
-reg [7:0] raw_data_bus;
+reg       internal_d5;
+reg [7:0] ext_bus_driven;
 
 always @(*) begin
-  raw_data_bus = open_bus_data;
+  ext_bus_driven = open_bus_data;
+  if (ppu_cs)
+    ext_bus_driven = ppu_dout;
+  else if (!io_cs && prg_allow)
+    ext_bus_driven = cpumem_din;
+  else if (!io_cs && prg_bus_write)
+    ext_bus_driven = prg_dout_mapper;
+end
 
-  if (apu_cs) begin
-    if (joypad1_cs)
-      raw_data_bus = {open_bus_data[7:5], joypad1_data};
-    else if (joypad2_cs)
-      raw_data_bus = {open_bus_data[7:5], joypad2_data};
-    else
-      raw_data_bus = (addr == 16'h4015) ? apu_dout : open_bus_data;
-  end else if (ppu_cs) begin
-    raw_data_bus = ppu_dout;
-  end else if (dma_cs) begin
-    raw_data_bus = open_bus_data;
-  end else if (prg_allow) begin
-    raw_data_bus = cpumem_din;
-  end else if (prg_bus_write) begin
-    raw_data_bus = prg_dout_mapper;
+// The controller drives D0-D4 even when a DMC fetch drives D5-D7.
+assign dma_data_bus = joypad1_cs ? {ext_bus_driven[7:5], joypad1_data} :
+                      joypad2_cs ? {ext_bus_driven[7:5], joypad2_data} :
+                      ext_bus_driven;
+
+assign from_data_bus = dma_aout_enable ? ext_bus_driven : dma_data_bus;
+
+// $4015 drives the internal bus only, leaving D5 unchanged.
+wire apu_reg_cs = apu_cs && addr[4:0] == 5'h15;
+assign internal_data_bus = apu_reg_cs ? {apu_dout[7:6], internal_d5, apu_dout[4:0]} :
+                           from_data_bus;
+
+always @(posedge clk) begin
+  if (reset) begin
+    open_bus_data <= 0;
+    internal_d5 <= 0;
+  end else if (enable) begin
+    // SDRAM can return the byte on the same edge that releases a CPU stall.
+    open_bus_data <= mw_int ? dbus : dma_data_bus;
+    internal_d5 <= mw_int ? dbus[5] : internal_data_bus[5];
   end
 end
 
