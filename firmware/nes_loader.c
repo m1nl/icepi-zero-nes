@@ -157,13 +157,8 @@ static int lock(void) {
 static void unlock(void) { mutex = 0; }
 
 static void clear_ram(uint8_t *p, uint32_t remaining) {
+    /* Each 4 KiB page has a 1 KiB slot in the bank selected by the base address. */
     while (remaining > 0) {
-        uintptr_t addr = (uintptr_t)p;
-        if ((addr & 0xc00) != 0) {
-            addr += 0x1000;
-            addr &= ~0xc00;
-        }
-        p = (uint8_t *)addr;
         memset(p, 0x00, 0x400);
         p += 0x1000;
         remaining -= 0x400;
