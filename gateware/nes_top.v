@@ -432,12 +432,12 @@ nes_hdmi hdmi_0 (
   .tmds_2(tmds_2)
 );
 
-wire usb_dm_i [0:1];
-wire usb_dp_i [0:1];
-wire usb_dm_o [0:1];
-wire usb_dp_o [0:1];
+wire [1:0] usb_dm_i;
+wire [1:0] usb_dp_i;
+wire [1:0] usb_dm_o;
+wire [1:0] usb_dp_o;
 
-wire usb_oe [0:1];
+wire [1:0] usb_oe;
 
 assign usb_pullup_dp_0 = 1'b0;
 assign usb_pullup_dn_0 = 1'b0;
@@ -454,152 +454,106 @@ assign usb_dp_0 = usb_oe[0] ? usb_dp_o[0] : 1'bz;
 assign usb_dn_1 = usb_oe[1] ? usb_dm_o[1] : 1'bz;
 assign usb_dp_1 = usb_oe[1] ? usb_dp_o[1] : 1'bz;
 
-wire game_l_usb [0:1];
-wire game_r_usb [0:1];
-wire game_u_usb [0:1];
-wire game_d_usb [0:1];
-wire game_a_usb [0:1];
-wire game_b_usb [0:1];
-wire game_x_usb [0:1];
-wire game_y_usb [0:1];
+wire [1:0] game_l_usb;
+wire [1:0] game_r_usb;
+wire [1:0] game_u_usb;
+wire [1:0] game_d_usb;
+wire [1:0] game_a_usb;
+wire [1:0] game_b_usb;
+wire [1:0] game_x_usb;
+wire [1:0] game_y_usb;
 
-wire game_sel_usb [0:1];
-wire game_sta_usb [0:1];
+wire [1:0] game_sel_usb;
+wire [1:0] game_sta_usb;
 
-wire [3:0] game_extra_usb [0:1];
-
-wire [3:0] usb_rom_dout [0:1];
-wire [9:0] usb_rom_addr [0:1];
-wire       usb_rom_en   [0:1];
-
-wire       usb_full_report [0:1];
-wire [1:0] usb_typ         [0:1];
-
-wire [1:0] typ [0:1];
-
-usb_hid_host_dual_rom #(
-  .MEMORY_FILE("../rom/usb_hid_host_rom.mem")
-) usb_hid_host_dual_rom_0 (
-  .clk(usb_clk),
-  .ena(usb_rom_en[0]),
-  .addra(usb_rom_addr[0]),
-  .douta(usb_rom_dout[0]),
-  .enb(usb_rom_en[1]),
-  .addrb(usb_rom_addr[1]),
-  .doutb(usb_rom_dout[1])
-);
+wire [7:0] game_extra_usb;
+wire [1:0] usb_connected;
+wire [1:0] usb_typ;
+wire usb_full_report;
+wire usb_report_port;
 
 usb_hid_host #(
+  .PORTS(2),
   .FULL_SPEED(1),
   .KEYBOARD_SUPPORT(0),
   .MOUSE_SUPPORT(0),
   .GAME_SUPPORT(1),
-  .XINPUT_SWAP_AB_XY(1)
+  .SWAP_AB_XY(1),
+  .MEMORY_FILE("../rom/usb_hid_host_rom.mem")
 ) usb_hid_0 (
   .clk(usb_clk),
   .reset(usb_rst),
-  .cs(1),
-  .usb_dm_i(usb_dm_i[0]),
-  .usb_dp_i(usb_dp_i[0]),
-  .usb_dm_o(usb_dm_o[0]),
-  .usb_dp_o(usb_dp_o[0]),
-  .usb_oe(usb_oe[0]),
-  .typ(usb_typ[0]),
-  .rom_addr(usb_rom_addr[0]),
-  .rom_dout(usb_rom_dout[0]),
-  .rom_en(usb_rom_en[0]),
-  .full_report(usb_full_report[0]),
-  .game_l(game_l_usb[0]),
-  .game_r(game_r_usb[0]),
-  .game_u(game_u_usb[0]),
-  .game_d(game_d_usb[0]),
-  .game_a(game_a_usb[0]),
-  .game_b(game_b_usb[0]),
-  .game_x(game_x_usb[0]),
-  .game_y(game_y_usb[0]),
-  .game_sel(game_sel_usb[0]),
-  .game_sta(game_sta_usb[0]),
-  .game_extra(game_extra_usb[0])
-);
-
-usb_hid_host #(
-  .FULL_SPEED(1),
-  .KEYBOARD_SUPPORT(0),
-  .MOUSE_SUPPORT(0),
-  .GAME_SUPPORT(1),
-  .XINPUT_SWAP_AB_XY(1)
-) usb_hid_1 (
-  .clk(usb_clk),
-  .reset(usb_rst),
-  .cs(1),
-  .usb_dm_i(usb_dm_i[1]),
-  .usb_dp_i(usb_dp_i[1]),
-  .usb_dm_o(usb_dm_o[1]),
-  .usb_dp_o(usb_dp_o[1]),
-  .usb_oe(usb_oe[1]),
-  .typ(usb_typ[1]),
-  .rom_addr(usb_rom_addr[1]),
-  .rom_dout(usb_rom_dout[1]),
-  .rom_en(usb_rom_en[1]),
-  .full_report(usb_full_report[1]),
-  .game_l(game_l_usb[1]),
-  .game_r(game_r_usb[1]),
-  .game_u(game_u_usb[1]),
-  .game_d(game_d_usb[1]),
-  .game_a(game_a_usb[1]),
-  .game_b(game_b_usb[1]),
-  .game_x(game_x_usb[1]),
-  .game_y(game_y_usb[1]),
-  .game_sel(game_sel_usb[1]),
-  .game_sta(game_sta_usb[1]),
-  .game_extra(game_extra_usb[1])
+  .usb_dm_i(usb_dm_i),
+  .usb_dp_i(usb_dp_i),
+  .usb_dm_o(usb_dm_o),
+  .usb_dp_o(usb_dp_o),
+  .usb_oe(usb_oe),
+  .typ(usb_typ),
+  .full_report(usb_full_report),
+  .report_port(usb_report_port),
+  .port_connected(usb_connected),
+  .game_l(game_l_usb),
+  .game_r(game_r_usb),
+  .game_u(game_u_usb),
+  .game_d(game_d_usb),
+  .game_a(game_a_usb),
+  .game_b(game_b_usb),
+  .game_x(game_x_usb),
+  .game_y(game_y_usb),
+  .game_sel(game_sel_usb),
+  .game_sta(game_sta_usb),
+  .game_extra(game_extra_usb),
+  .rom_b_clk(usb_clk),
+  .rom_b_addr(11'b0),
+  .rom_b_din(8'b0),
+  .rom_b_en(1'b0),
+  .rom_b_we(1'b0)
 );
 
 wire [9:0] game [0:1];
+wire [1:0] game_active;
 
 reg [1:0] joypad_clock_r;
 reg [7:0] joypad_bits [0:1];
 
-cdc_sync #(
-  .N(4)
-) cdc_typ_0 (
-  .clk_dst(clk),
-  .rst_dst(rst),
-  .in({usb_typ[1], usb_typ[0]}),
-  .out({typ[1], typ[0]})
-);
+genvar p;
+generate
+  for (p = 0; p < 2; p = p + 1) begin : pads
+    wire [3:0] extra = game_extra_usb[4*p +: 4];
+    wire [9:0] buttons = {game_y_usb[p], game_x_usb[p], game_r_usb[p], game_l_usb[p],
+                          game_d_usb[p] || extra[2], game_u_usb[p] || extra[0],
+                          game_sta_usb[p], game_sel_usb[p],
+                          game_b_usb[p] || extra[3], game_a_usb[p] || extra[1]};
+    wire report = usb_full_report && usb_typ == 2'b11 && usb_report_port == p;
 
-cdc_handshake #(
-  .WIDTH(10)
-) cdc_game_0 (
-  .clk_src(usb_clk),
-  .rst_src(usb_rst),
-  .data_in({game_y_usb[0], game_x_usb[0], game_r_usb[0], game_l_usb[0],
-            game_d_usb[0], game_u_usb[0], game_sta_usb[0], game_sel_usb[0],
-            game_b_usb[0] || (|game_extra_usb[0][3:2]), game_a_usb[0] || |(game_extra_usb[0][1:0])}),
-  .send(usb_full_report[0]),
-  .busy(),
-  .clk_dst(clk),
-  .rst_dst(rst),
-  .data_out(game[0]),
-  .valid()
-);
+    // Send one release on disconnect, even if the last report is still crossing.
+    reg active;
+    wire busy;
+    wire send = report || (active && !usb_connected[p]);
 
-cdc_handshake #(
-  .WIDTH(10)
-) cdc_game_1 (
-  .clk_src(usb_clk),
-  .rst_src(usb_rst),
-  .data_in({game_y_usb[1], game_x_usb[1], game_r_usb[1], game_l_usb[1],
-            game_d_usb[1], game_u_usb[1], game_sta_usb[1], game_sel_usb[1],
-            game_b_usb[1] || (|game_extra_usb[1][3:2]), game_a_usb[0] || (|game_extra_usb[1][1:0])}),
-  .send(usb_full_report[1]),
-  .busy(),
-  .clk_dst(clk),
-  .rst_dst(rst),
-  .data_out(game[1]),
-  .valid()
-);
+    always @(posedge usb_clk or posedge usb_rst) begin
+      if (usb_rst)
+        active <= 1'b0;
+      else if (send && !busy)
+        active <= usb_connected[p];
+    end
+
+    cdc_handshake #(
+      .WIDTH(11)
+    ) cdc_game (
+      .clk_src(usb_clk),
+      .rst_src(usb_rst),
+      .data_in(usb_connected[p] ? {1'b1, buttons} : 11'b0),
+      .send(send),
+      .busy(busy),
+      .clk_dst(clk),
+      .rst_dst(rst),
+      .data_out({game_active[p], game[p]}),
+      .valid(),
+      .ack_in(1'b0)
+    );
+  end
+endgenerate
 
 wire extra_sel_0 = (game[0][8] && game[0][9] && game[0][0]);  // A + X + Y
 wire extra_sta_0 = (game[0][8] && game[0][9] && game[0][1]);  // B + X + Y
@@ -610,17 +564,17 @@ wire extra_sta_1 = (game[1][8] && game[1][9] && game[1][1]);  // B + X + Y
 always @(posedge clk) begin
   if (rst || nes_reset) begin
     joypad_bits[0] <= 8'b0;
-    joypad_bits[0] <= 8'b0;
+    joypad_bits[1] <= 8'b0;
     joypad_clock_r <= 2'b0;
 
   end else begin
-    if (typ[0] != 2'b11)
+    if (!game_active[0])
       joypad_bits[0] <= 8'b0;
     else if (joypad_strobe)
       joypad_bits[0] <= (extra_sta_0 || extra_sel_0) ?
         {4'b0, extra_sta_0, extra_sel_0, 2'b0} : game[0][7:0];
 
-    if (typ[1] != 2'b11)
+    if (!game_active[1])
       joypad_bits[1] <= 8'b0;
     else if (joypad_strobe)
       joypad_bits[1] <= (extra_sta_1 || extra_sel_1) ?
@@ -757,7 +711,7 @@ always @(posedge clk) begin
     led_dim_counter <= led_dim_counter + 1;
 
     if (led_dim_counter[2:1] == 2'b11)
-      leds_r <= {(typ[0] == 2'b11) || (typ[1] == 2'b11), &(nes_lost_ticks),
+      leds_r <= {|game_active, &(nes_lost_ticks),
         (video_sync_state != VIDEO_SYNC_DONE), nes_paused, !nes_reset};
   end
 end

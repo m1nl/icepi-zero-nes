@@ -1164,7 +1164,7 @@ logic [15:0] ch2;
 // 3-stage pipeline for output sample
 always_ff @(posedge clk) begin
     squares   <= square1 + square2;
-    squares_r <= squares;
+    squares_r <= squares;  // Align pulse lookup with TND mix pipeline
     ch1       <= pulse_lut[squares_r];
 
     tri_out   <= 9'(tri_lut[triangle]);

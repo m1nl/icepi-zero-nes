@@ -151,7 +151,7 @@ class NESTop(Module):
         platform.add_source_dir(os.path.join(gateware_dir, "mappers"))
         platform.add_source_dir(os.path.join(gateware_dir, "hdmi"))
         platform.add_source_dir(os.path.join(gateware_dir, "cdc"))
-        platform.add_source_dir(os.path.join(gateware_dir, "usb_hid_host/rtl"))
+        platform.add_source_dir(os.path.join(gateware_dir, "usb_hid_host/rtl"), language="verilog -sv")
         platform.add_source_dir(os.path.join(gateware_dir, "usb_hid_host/rom"))
 
         cpu6502_dir = os.path.join(gateware_dir, "6502n")
